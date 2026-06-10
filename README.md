@@ -24,30 +24,41 @@
 | Moonshot / 零一 | moonshot-v1, yi-lightning |
 | 任意 OpenAI 兼容服务 | 自定义 Base URL + 模型名 |
 
+## 环境要求
+
+- **操作系统**: Windows 10 / 11
+- **Python**: 3.9+
+- **钉钉**（可选）: 需安装并登录钉钉 PC 版，自动读取本地聊天记录
+- **浙大学术**（可选）: 需安装 `zju-scholar`（`pip install zju-scholar`）
+
 ## 快速开始
 
-### 安装
-
 ```bash
+# 1. 下载项目
+git clone https://github.com/你的用户名/todo-extractor.git
+cd todo-extractor
+
+# 2. 安装依赖
 pip install -r requirements.txt
+
+# 3. 运行
 python main.py
 ```
 
 ### 首次使用
 
-1. **设置 API Key** — 在设置页选择提供商并填入 API Key
-2. **检查数据源** — 在数据源页确认钉钉 / 浙大可用
-3. **开始分析** — 选择时间范围，点击开始
+1. **设置 API Key** — 打开软件 → 左侧「设置」→ 选择提供商（如 DeepSeek）→ 填入 API Key → 保存
+2. **检查数据源** — 左侧「数据源」确认钉钉/浙大显示"就绪"（钉钉需要已登录 PC 版）
+3. **开始分析** — 回到首页或「分析」页，选时间范围，点开始
 
-> 💡 **浙大学术用户须知**：zju-scholar 需单独安装（`pip install zju-scholar`），安装后需在设置页登录浙大统一认证。
-
-### 打包为 .exe
+### 打包为 .exe（可选）
 
 ```bash
+pip install pyinstaller
 python build_exe.py
 ```
 
-生成 `dist/TodoExtractor.exe`，无需 Python 环境即可运行。
+生成 `dist/TodoExtractor.exe`，无需 Python 环境即可双击运行。
 
 ## 项目结构
 
