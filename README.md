@@ -85,3 +85,11 @@ todo-extractor/
 - **GUI**: PySide6 (Qt for Python)
 - **AI 分析**: Anthropic / OpenAI / DeepSeek / Gemini / OpenAI 兼容 API
 - **浙大学术**: zju-scholar
+
+## 致谢
+
+本项目的部分功能参考了以下开源项目：
+
+- **[zju-scholar](https://github.com/)** — 浙大学术数据提取工具，本项目中的浙大学术适配器基于此实现
+- **钉钉本地数据库解密** — 参考了社区中关于钉钉 V3 版本 AES-ECB 解密的分析成果
+- 感谢所有开源社区的贡献者和知识分享者
