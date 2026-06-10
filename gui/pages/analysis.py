@@ -216,6 +216,12 @@ class AnalysisPage(QWidget):
 
         layout.addStretch()
 
+    def set_time_range(self, days: int):
+        """首页设置的时间范围"""
+        map_rev = {3: 0, 7: 1, 14: 2, 30: 3, 0: 4}
+        idx = map_rev.get(days, 1)
+        self.time_combo.setCurrentIndex(idx)
+
     def run_analysis(self):
         self._on_start()
 

@@ -2,9 +2,7 @@
 数据源页面 — 配置和导入各平台聊天记录
 """
 from pathlib import Path
-from datetime import datetime
 import json
-import threading
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
@@ -188,8 +186,11 @@ class SourcesPage(QWidget):
         scroll.setWidget(scroll_content)
 
     def on_activate(self):
-        QTimer.singleShot(100, self._check_zju)
-        QTimer.singleShot(200, self._check_dingtalk)
+        """首次激活时检测一次，之后用缓存"""
+        if not hasattr(self, '_checked') or not self._checked:
+            self._checked = True
+            QTimer.singleShot(100, self._check_zju)
+            QTimer.singleShot(200, self._check_dingtalk)
 
     def has_data(self) -> bool:
         return True

@@ -4,9 +4,10 @@
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
-    QFrame, QSizePolicy
+    QFrame, QSizePolicy, QComboBox
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
+from time import time
 
 
 class StatusCard(QFrame):
@@ -53,6 +54,7 @@ class DashboardPage(QWidget):
     def __init__(self, main_window):
         super().__init__()
         self.main = main_window
+        self._last_status_time = 0
         self._setup_ui()
 
     def _setup_ui(self):
@@ -80,7 +82,54 @@ class DashboardPage(QWidget):
         cards_row.addWidget(self.zju_card, 1)
         layout.addLayout(cards_row)
 
-        layout.addSpacing(32)
+        layout.addSpacing(20)
+
+        # 时间范围 + 开始按钮行
+        action_row = QHBoxLayout()
+        action_row.addStretch()
+
+        time_label = QLabel("⏱ 时间范围:")
+        time_label.setStyleSheet("font-size: 13px; color: #555;")
+        self.time_combo = QComboBox()
+        self.time_combo.addItems(["最近 3 天", "最近 1 周", "最近 2 周", "最近 1 个月", "全部"])
+        self.time_combo.setCurrentIndex(1)
+        self.time_combo.setStyleSheet("QComboBox { border: 1px solid #ccc; border-radius: 4px; padding: 6px 12px; font-size: 12px; min-width: 120px; } QComboBox:hover { border-color: #4e9cf5; }")
+
+        action_row.addWidget(time_label)
+        action_row.addWidget(self.time_combo)
+        action_row.addSpacing(16)
+
+        self.start_btn = QPushButton("🚀  开始分析")
+        self.start_btn.setMinimumSize(200, 48)
+        self.start_btn.setCursor(Qt.PointingHandCursor)
+        self.start_btn.setStyleSheet("""
+            QPushButton {
+                background: #4e9cf5;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                font-size: 16px;
+                font-weight: 600;
+                padding: 0 32px;
+            }
+            QPushButton:hover {
+                background: #3a8ae0;
+            }
+            QPushButton:pressed {
+                background: #2e78cc;
+            }
+        """)
+        self.start_btn.clicked.connect(self._on_start)
+        action_row.addWidget(self.start_btn)
+        action_row.addStretch()
+        layout.addLayout(action_row)
+
+        self.status_hint = QLabel("")
+        self.status_hint.setAlignment(Qt.AlignCenter)
+        self.status_hint.setStyleSheet("color: #888888; font-size: 12px;")
+        layout.addWidget(self.status_hint)
+
+        layout.addSpacing(12)
 
         # 使用引导
         guide = QFrame()
@@ -100,7 +149,7 @@ class DashboardPage(QWidget):
         steps = QLabel(
             "① 在「数据源」页面检查数据源状态，确认可用\n"
             "② 在「设置」页面填入 LLM API Key（支持 Claude / GPT / Gemini / DeepSeek 等）\n"
-            "③ 回到「分析」页面，选择时间范围，点击开始分析\n"
+            "③ 选择上方时间范围，点击「开始分析」\n"
             "④ 在「结果」页面查看和管理提取的待办事项"
         )
         steps.setStyleSheet("font-size: 12px; color: #666666; line-height: 1.8;")
@@ -109,69 +158,27 @@ class DashboardPage(QWidget):
         guide_layout.addWidget(steps)
         layout.addWidget(guide)
 
-        layout.addSpacing(24)
-
-        # 大号开始按钮
-        btn_wrap = QWidget()
-        btn_wrap.setObjectName("cta-wrap")
-        btn_layout = QVBoxLayout(btn_wrap)
-        btn_layout.setAlignment(Qt.AlignCenter)
-
-        self.start_btn = QPushButton("🚀  开始分析")
-        self.start_btn.setObjectName("start-btn")
-        self.start_btn.setMinimumSize(280, 56)
-        self.start_btn.setCursor(Qt.PointingHandCursor)
-        self.start_btn.setStyleSheet("""
-            QPushButton {
-                background: #4e9cf5;
-                color: white;
-                border: none;
-                border-radius: 10px;
-                font-size: 18px;
-                font-weight: 600;
-            }
-            QPushButton:hover {
-                background: #3a8ae0;
-            }
-            QPushButton:pressed {
-                background: #2e78cc;
-            }
-            QPushButton:disabled {
-                background: #c0c0c0;
-            }
-        """)
-        self.start_btn.clicked.connect(self._on_start)
-
-        self.status_hint = QLabel("")
-        self.status_hint.setStyleSheet("color: #888888; font-size: 12px;")
-        self.status_hint.setAlignment(Qt.AlignCenter)
-
-        btn_layout.addWidget(self.start_btn)
-        btn_layout.addSpacing(8)
-        btn_layout.addWidget(self.status_hint)
-        layout.addWidget(btn_wrap, 1)
-
         layout.addStretch()
 
     def on_activate(self):
-        """页面激活时刷新状态"""
-        self._refresh_status()
+        """页面激活时，缓存状态每 10 秒刷新一次，避免反复检测卡顿"""
+        now = time()
+        if now - self._last_status_time > 10:
+            self._last_status_time = now
+            QTimer.singleShot(50, self._refresh_status)
 
     def _refresh_status(self):
-        """检查各数据源状态"""
-        from adapters.dingtalk import DingTalkAdapter
-        from adapters.zju_scholar import ZJUScholarAdapter
-
-        # 钉钉
+        """检查各数据源状态（延迟导入，减少卡顿）"""
         try:
+            from adapters.dingtalk import DingTalkAdapter
             dd = DingTalkAdapter()
             ok, msg = dd.is_available
             self.dingtalk_card.set_status(msg, ok)
         except Exception as e:
             self.dingtalk_card.set_status(f"未就绪: {str(e)[:40]}", False)
 
-        # ZJU
         try:
+            from adapters.zju_scholar import ZJUScholarAdapter
             zju = ZJUScholarAdapter()
             ok, msg = zju.is_available
             self.zju_card.set_status(msg, ok)
@@ -179,11 +186,16 @@ class DashboardPage(QWidget):
             self.zju_card.set_status(f"未就绪: {str(e)[:40]}", False)
 
     def _on_start(self):
-        """点击开始分析"""
-        # 先去数据源页看看有没有配好的数据
-        sources_page = self.main.pages[self.main.PAGE_SOURCES]
-        if sources_page.has_data():
-            self.main.start_analysis()
-        else:
-            self.status_hint.setText("请先在「数据源」页面添加聊天记录")
-            self.status_hint.setStyleSheet("color: #e74c3c; font-size: 12px;")
+        """点击开始分析：带上时间范围跳转到分析页"""
+        # 时间范围映射
+        time_days = [3, 7, 14, 30, 0]
+        idx = self.time_combo.currentIndex()
+        days = time_days[idx] if idx < len(time_days) else 7
+
+        # 写入分析页配置
+        analysis_page = self.main.pages[self.main.PAGE_ANALYSIS]
+        if hasattr(analysis_page, 'set_time_range'):
+            analysis_page.set_time_range(days)
+
+        # 切换到分析页并开始
+        self.main.start_analysis()
