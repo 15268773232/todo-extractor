@@ -1,0 +1,7 @@
+PySide6>=6.5
+anthropic>=0.30.0
+httpx>=0.27
+pycryptodome>=3.10
+
+# 打包用
+pyinstaller>=6.0

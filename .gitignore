@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Temp files
+*.tmp.*
+*.tmp
+
+# Data caches
+data/*.db*
+
+# Output
+output/
+
+# PyInstaller
+*.spec
+build/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Settings (user-specific)
+settings.json
+gui/settings.json
